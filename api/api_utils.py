@@ -24,16 +24,20 @@ def generate_headers(_: Optional[str] = None) -> dict:
     }
 
 
-def validate(response: requests.Response) -> Dict:
-    response.raise_for_status()
+def parse_next_data(html: str) -> Dict:
     match = re.search(
-        r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>',
-        response.text,
-        re.DOTALL,
+        r'<script\b[^>]*\bid=["\']__NEXT_DATA__["\'][^>]*>(.*?)</script>',
+        html,
+        re.DOTALL | re.IGNORECASE,
     )
     if not match:
         raise ValueError("Could not find __NEXT_DATA__ in FotMob response")
     return json.loads(match.group(1))
+
+
+def validate(response: requests.Response) -> Dict:
+    response.raise_for_status()
+    return parse_next_data(response.text)
 
 
 # --- FotMob page fetchers ---

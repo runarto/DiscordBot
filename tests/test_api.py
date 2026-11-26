@@ -4,8 +4,37 @@ import pytest
 import requests
 from unittest.mock import MagicMock, patch
 
-from api.api_utils import generate_headers, parse_score, parse_utc, fotmob_status_to_state, normalise_xgscore_name
+from api.api_utils import (
+    fotmob_status_to_state,
+    generate_headers,
+    normalise_xgscore_name,
+    parse_next_data,
+    parse_score,
+    parse_utc,
+)
 from api.fotmob import get_season_state
+
+
+class TestParseNextData:
+    def test_accepts_additional_script_attributes(self):
+        html = (
+            '<script id="__NEXT_DATA__" type="application/json" '
+            'crossorigin="anonymous">{"props":{"pageProps":{}}}</script>'
+        )
+
+        assert parse_next_data(html) == {"props": {"pageProps": {}}}
+
+    def test_accepts_reordered_attributes(self):
+        html = (
+            '<script crossorigin="anonymous" type="application/json" '
+            "id='__NEXT_DATA__'>{\"value\": 42}</script>"
+        )
+
+        assert parse_next_data(html) == {"value": 42}
+
+    def test_rejects_page_without_next_data(self):
+        with pytest.raises(ValueError, match="Could not find __NEXT_DATA__"):
+            parse_next_data("<html></html>")
 
 
 class TestGenerateHeaders:

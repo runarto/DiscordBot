@@ -1,11 +1,10 @@
-import json
-import re
 import requests
 from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Optional, Tuple
 
 from api.api_utils import (
     generate_headers,
+    parse_next_data,
     fetch_page,
     fetch_all_pages,
     fetch_season_pages,
@@ -156,15 +155,12 @@ def get_match_xg(page_url: str, expected_match_id: Optional[int] = None) -> Opti
     except requests.RequestException:
         return None
 
-    script_match = re.search(
-        r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>',
-        resp.text, re.DOTALL,
-    )
-    if not script_match:
+    try:
+        data = parse_next_data(resp.text)
+    except ValueError:
         return None
 
     try:
-        data = json.loads(script_match.group(1))
         page_props = data["props"]["pageProps"]
 
         if expected_match_id is not None:
@@ -196,13 +192,7 @@ def get_90min_score(page_url: str) -> Optional[str]:
     try:
         resp = requests.get(url, headers=generate_headers(), timeout=10)
         resp.raise_for_status()
-        script = re.search(
-            r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>',
-            resp.text, re.DOTALL,
-        )
-        if not script:
-            return None
-        data = json.loads(script.group(1))
+        data = parse_next_data(resp.text)
         events = (
             data["props"]["pageProps"]["content"]["matchFacts"]["events"]["events"]
         )
